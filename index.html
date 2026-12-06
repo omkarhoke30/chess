@@ -172,14 +172,76 @@
       }
     }
 
+    .mobile-quick-bar { display: none; }
+
     @media (max-width: 860px) {
+      header .max-w-\[1440px\] {
+        padding: 0.45rem 0.65rem;
+        gap: 0.4rem;
+      }
+      header .brand-subtitle { display: none; }
+      header h1 { font-size: 0.92rem; }
       .arena-grid,
       body[data-layout="classic"] .arena-grid {
         grid-template-columns: minmax(0, 1fr);
-        padding: 0.75rem;
+        padding: 0.35rem 0 1.25rem;
+        gap: 0.6rem;
       }
+      .center-stage {
+        order: -1;
+        gap: 0.35rem !important;
+      }
+      .player-strip {
+        border-radius: 0 !important;
+        border-left: 0 !important;
+        border-right: 0 !important;
+        padding: 0.4rem 0.65rem !important;
+      }
+      .board-stage {
+        flex-direction: column;
+        gap: 4px;
+        max-width: 100%;
+      }
+      .eval-bar-wrap {
+        width: 100%;
+        height: 8px;
+        border-radius: 0;
+        flex-direction: row;
+        justify-content: flex-start !important;
+        border-left: 0;
+        border-right: 0;
+      }
+      .eval-bar-white {
+        height: 100% !important;
+        width: 50%;
+        background: linear-gradient(90deg, #e2e8f0 0%, #f8fafc 100%);
+        transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .eval-bar-label { display: none !important; }
+      .board-outer-frame,
+      body[data-layout="classic"] .board-outer-frame {
+        padding: 2px;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .board-grid {
+        border-radius: 0;
+      }
+      .piece-wrap {
+        width: 92%;
+        height: 92%;
+      }
+      .mobile-quick-bar {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.4rem;
+        width: 100%;
+        padding: 0 0.5rem;
+      }
+      .left-sidebar,
       .right-sidebar {
         grid-column: 1 / -1;
+        padding: 0 0.5rem;
       }
     }
 
@@ -510,7 +572,7 @@
         </div>
         <div>
           <h1 class="font-display text-base sm:text-lg font-extrabold leading-tight tracking-tight">Grandmaster Arena</h1>
-          <p class="text-[11px] leading-tight" style="color: var(--text-secondary);">Playable Chess Studio &amp; Tactics</p>
+          <p class="brand-subtitle text-[11px] leading-tight" style="color: var(--text-secondary);">Playable Chess Studio &amp; Tactics</p>
         </div>
       </div>
 
@@ -700,7 +762,7 @@
     </aside>
 
     <!-- CENTER STAGE: Opponent Bar, Board + Eval, Player Bar -->
-    <section class="flex flex-col items-center gap-2.5 w-full">
+    <section class="center-stage flex flex-col items-center gap-2.5 w-full">
 
       <!-- Zen Mode Floating Bar -->
       <div class="zen-floating-bar hidden w-full max-w-[640px] items-center justify-between gap-2 px-3 py-2 rounded-xl surface-card">
@@ -714,7 +776,7 @@
       </div>
 
       <!-- Top Player Strip -->
-      <div class="w-full max-w-[640px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl surface-card">
+      <div class="player-strip w-full max-w-[640px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl surface-card">
         <div class="flex items-center gap-2.5 min-w-0">
           <div id="top-avatar" class="w-9 h-9 rounded-xl surface-2 flex items-center justify-center text-base font-bold shrink-0">🤖</div>
           <div class="min-w-0">
@@ -779,7 +841,7 @@
       </div>
 
       <!-- Bottom Player Strip -->
-      <div class="w-full max-w-[640px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl surface-card">
+      <div class="player-strip w-full max-w-[640px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl surface-card">
         <div class="flex items-center gap-2.5 min-w-0">
           <div id="bottom-avatar" class="w-9 h-9 rounded-xl surface-2 flex items-center justify-center text-base font-bold shrink-0">♔</div>
           <div class="min-w-0">
@@ -793,8 +855,16 @@
         <div id="bottom-clock" class="font-mono-clock text-base sm:text-lg font-bold px-3.5 py-1.5 rounded-xl surface-2 border border-transparent min-w-[88px] text-center">05:00</div>
       </div>
 
+      <!-- Mobile Quick Controls (visible on phones without scrolling) -->
+      <div class="mobile-quick-bar">
+        <button id="mob-undo" class="py-2 rounded-xl surface-card text-xs font-semibold">↩ Undo</button>
+        <button id="mob-hint" class="py-2 rounded-xl surface-card text-xs font-semibold">💡 Hint</button>
+        <button id="mob-flip" class="py-2 rounded-xl surface-card text-xs font-semibold">⇅ Flip</button>
+        <button id="mob-new" class="py-2 rounded-xl btn-accent text-xs font-bold">New</button>
+      </div>
+
       <!-- Quick Tip Bar -->
-      <div class="w-full max-w-[640px] flex items-center justify-between text-[11px] px-1" style="color: var(--text-secondary);">
+      <div class="w-full max-w-[640px] flex items-center justify-between text-[11px] px-2" style="color: var(--text-secondary);">
         <span id="opening-banner" class="font-medium truncate">Starting Position</span>
         <span class="hidden sm:inline opacity-80">Tip: Right-click drag to draw tactical arrows</span>
       </div>
@@ -934,81 +1004,101 @@
     class SoundFX {
       constructor() {
         this.ctx = null;
+        this.noiseBuffer = null;
         this.enabled = true;
       }
       init() {
         if (!this.ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) this.ctx = new AC();
+          if (AC) {
+            this.ctx = new AC();
+            // Pre-build a short white-noise buffer for realistic wooden impact transients
+            const len = Math.floor(this.ctx.sampleRate * 0.12);
+            const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+            this.noiseBuffer = buf;
+          }
         }
         if (this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume().catch(() => {});
         }
+      }
+      _woodTap(startTime, freq, bodyFreq, vol, dur) {
+        // Crisp wooden contact transient (bandpass-filtered noise)
+        if (this.noiseBuffer) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(freq, startTime);
+          filter.Q.setValueAtTime(2.6, startTime);
+          const ng = this.ctx.createGain();
+          ng.gain.setValueAtTime(vol, startTime);
+          ng.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
+          src.connect(filter);
+          filter.connect(ng);
+          ng.connect(this.ctx.destination);
+          src.start(startTime);
+          src.stop(startTime + dur + 0.01);
+        }
+        // Subtle low wooden board resonance
+        const osc = this.ctx.createOscillator();
+        const og = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(bodyFreq, startTime);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(55, bodyFreq * 0.55), startTime + dur);
+        og.gain.setValueAtTime(vol * 0.55, startTime);
+        og.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
+        osc.connect(og);
+        og.connect(this.ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + dur + 0.01);
       }
       play(type) {
         if (!this.enabled) return;
         this.init();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
 
         if (type === 'move') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(195, now);
-          osc.frequency.exponentialRampToValueAtTime(92, now + 0.075);
-          gain.gain.setValueAtTime(0.24, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-          osc.start(now);
-          osc.stop(now + 0.085);
+          this._woodTap(now, 880, 145, 0.28, 0.045);
         } else if (type === 'capture') {
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(320, now);
-          osc.frequency.exponentialRampToValueAtTime(70, now + 0.11);
-          gain.gain.setValueAtTime(0.26, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-          osc.start(now);
-          osc.stop(now + 0.125);
+          this._woodTap(now, 1320, 175, 0.36, 0.055);
+          this._woodTap(now + 0.022, 720, 120, 0.22, 0.05);
         } else if (type === 'castle') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(220, now);
-          osc.frequency.setValueAtTime(160, now + 0.07);
-          gain.gain.setValueAtTime(0.22, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-          osc.start(now);
-          osc.stop(now + 0.17);
+          this._woodTap(now, 900, 150, 0.26, 0.042);
+          this._woodTap(now + 0.085, 820, 135, 0.24, 0.045);
         } else if (type === 'check') {
+          this._woodTap(now, 1100, 165, 0.3, 0.05);
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(660, now);
-          osc.frequency.exponentialRampToValueAtTime(440, now + 0.18);
-          gain.gain.setValueAtTime(0.24, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-          osc.start(now);
-          osc.stop(now + 0.21);
+          osc.frequency.setValueAtTime(392, now + 0.02);
+          osc.frequency.exponentialRampToValueAtTime(330, now + 0.18);
+          g.gain.setValueAtTime(0.1, now + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now + 0.02);
+          osc.stop(now + 0.2);
         } else if (type === 'win') {
-          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          [392.0, 493.88, 587.33].forEach((freq, i) => {
             const o = this.ctx.createOscillator();
             const g = this.ctx.createGain();
-            o.type = 'triangle';
+            o.type = 'sine';
             o.connect(g);
             g.connect(this.ctx.destination);
-            const t = now + i * 0.09;
+            const t = now + i * 0.095;
             o.frequency.setValueAtTime(freq, t);
-            g.gain.setValueAtTime(0.18, t);
-            g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+            g.gain.setValueAtTime(0.001, t);
+            g.gain.linearRampToValueAtTime(0.11, t + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
             o.start(t);
-            o.stop(t + 0.36);
+            o.stop(t + 0.4);
           });
         } else if (type === 'illegal') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(135, now);
-          osc.frequency.linearRampToValueAtTime(105, now + 0.12);
-          gain.gain.setValueAtTime(0.16, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-          osc.start(now);
-          osc.stop(now + 0.14);
+          this._woodTap(now, 320, 95, 0.16, 0.035);
         }
       }
     }
@@ -1903,12 +1993,14 @@
       const topLbl = $('eval-label-top');
       const botLbl = $('eval-label-bot');
 
-      if (!state.flipped) {
-        whiteBar.style.height = pct + '%';
-        wrap.style.justifyContent = 'flex-end';
+      const isMobile = window.innerWidth <= 860;
+      if (isMobile) {
+        whiteBar.style.width = pct + '%';
+        whiteBar.style.height = '100%';
       } else {
+        whiteBar.style.width = '100%';
         whiteBar.style.height = pct + '%';
-        wrap.style.justifyContent = 'flex-start';
+        wrap.style.justifyContent = state.flipped ? 'flex-start' : 'flex-end';
       }
 
       const txt = (pawns > 0 ? '+' : '') + pawns.toFixed(1);
@@ -2704,9 +2796,11 @@
 
     $('btn-hint').addEventListener('click', showHintMove);
     $('zen-hint').addEventListener('click', showHintMove);
+    $('mob-hint').addEventListener('click', showHintMove);
 
     $('btn-undo').addEventListener('click', undoMove);
     $('zen-undo').addEventListener('click', undoMove);
+    $('mob-undo').addEventListener('click', undoMove);
 
     const doFlip = () => {
       state.flipped = !state.flipped;
@@ -2716,7 +2810,14 @@
     };
     $('btn-flip').addEventListener('click', doFlip);
     $('zen-flip').addEventListener('click', doFlip);
+    $('mob-flip').addEventListener('click', doFlip);
+    $('mob-new').addEventListener('click', () => {
+      if (state.mode === 'puzzle') loadPuzzle(state.puzzleIndex);
+      else startNewGame();
+      showToast('New match ready!');
+    });
     $('zen-exit').addEventListener('click', () => applyLayout('modern'));
+    window.addEventListener('resize', () => updateEvalBar());
 
     $('btn-resign').addEventListener('click', () => {
       if (state.gameOver || state.mode === 'puzzle') return;
@@ -2736,7 +2837,8 @@
       sfx.enabled = !sfx.enabled;
       $('icon-sound-on').classList.toggle('hidden', !sfx.enabled);
       $('icon-sound-off').classList.toggle('hidden', sfx.enabled);
-      showToast(sfx.enabled ? 'Sound enabled' : 'Sound muted');
+      try { localStorage.setItem('gm_sound', sfx.enabled ? '1' : '0'); } catch (_) {}
+      showToast(sfx.enabled ? 'Wood sound enabled' : 'Sound muted');
     });
 
     $('toggle-coords').addEventListener('change', e => { state.showCoords = e.target.checked; renderBoard(); });
@@ -2826,6 +2928,11 @@
       if (savedUI) applyUITheme(savedUI);
       if (savedLayout) applyLayout(savedLayout);
       if (savedPieces) applyPieceStyle(savedPieces);
+      if (localStorage.getItem('gm_sound') === '0') {
+        sfx.enabled = false;
+        $('icon-sound-on').classList.add('hidden');
+        $('icon-sound-off').classList.remove('hidden');
+      }
     } catch (_) {}
 
     // Initial render
